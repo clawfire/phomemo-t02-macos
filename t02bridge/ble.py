@@ -13,6 +13,7 @@ import logging
 from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
 
+from .printers import PROFILES, Profile, normalise
 from .protocol import describe_status
 
 log = logging.getLogger("t02.ble")
@@ -29,33 +30,48 @@ class PrinterError(RuntimeError):
     """Something the user must fix (paper, cover…) — worth a notification."""
 
 
+class PrinterRefused(PrinterError):
+    """The printer will never accept this job (wrong roll…) — no point retrying."""
+
+
 class PrinterUnreachable(RuntimeError):
     """Printer off / out of range — the job stays queued and is retried."""
 
 
-async def scan(timeout: float = 8.0) -> list[BLEDevice]:
-    """Return nearby devices that look like a T02 (or any Phomemo)."""
+async def scan(timeout: float = 8.0, profile: Profile = PROFILES["t02"]) -> list[BLEDevice]:
+    """Return nearby devices that look like the given printer."""
     devices = await BleakScanner.discover(timeout=timeout, service_uuids=None)
-    return [d for d in devices if d.name and (d.name.upper().startswith(("T02", "Q02", "C02")) or "PHOMEMO" in d.name.upper())]
+    return [d for d in devices if d.name and (
+        normalise(d.name).startswith(profile.ble_names)
+        or (profile.family == "phomemo" and "PHOMEMO" in d.name.upper()))]
 
 
-async def find_printer(name: str, address: str | None, timeout: float = 10.0) -> BLEDevice:
+def name_matches(device_name: str | None, wanted: str, profile: Profile) -> bool:
+    if not device_name:
+        return False
+    if profile.family == "niimbot":  # advertised with a serial number behind the model
+        return normalise(device_name).startswith(normalise(wanted))
+    return device_name.strip().upper() == wanted.upper()
+
+
+async def find_printer(name: str, address: str | None, timeout: float = 10.0,
+                       profile: Profile = PROFILES["t02"]) -> BLEDevice:
     try:
-        return await _find_printer(name, address, timeout)
+        return await _find_printer(name, address, timeout, profile)
     except PrinterUnreachable:
         raise
     except Exception as exc:  # Bluetooth off, adapter missing, permission denied…
         raise PrinterUnreachable(f"Bluetooth indisponible : {exc}") from exc
 
 
-async def _find_printer(name: str, address: str | None, timeout: float) -> BLEDevice:
+async def _find_printer(name: str, address: str | None, timeout: float, profile: Profile) -> BLEDevice:
     if address:
         dev = await BleakScanner.find_device_by_address(address, timeout=timeout)
         if dev:
             return dev
         log.info("cached address %s not seen, falling back to name scan", address)
     dev = await BleakScanner.find_device_by_filter(
-        lambda d, _adv: bool(d.name) and d.name.strip().upper() == name.upper(), timeout=timeout
+        lambda d, _adv: name_matches(d.name, name, profile), timeout=timeout
     )
     if not dev:
         raise PrinterUnreachable(f"imprimante « {name} » introuvable en Bluetooth (éteinte ? hors de portée ?)")

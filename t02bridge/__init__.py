@@ -1,3 +1,3 @@
-"""Phomemo T02 macOS print bridge — CUPS socket → background conversion → BLE."""
+"""Thermal printer bridge for macOS — CUPS socket → background conversion → BLE."""
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

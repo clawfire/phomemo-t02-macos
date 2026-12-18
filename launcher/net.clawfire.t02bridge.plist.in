@@ -14,6 +14,8 @@
     </array>
     <key>EnvironmentVariables</key>
     <dict>
+        <key>T02_PRINTER</key>
+        <string>@PRINTER@</string>
         <key>PYTHONPATH</key>
         <string>@HOME_DIR@/app</string>
         <key>PYTHONUNBUFFERED</key>

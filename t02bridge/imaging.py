@@ -1,4 +1,4 @@
-"""Turn a rendered page into the T02's 1-bit, 384-dot-wide world.
+"""Turn a rendered page into the printer's 1-bit world (384 dots wide on the T02).
 
 Pipeline per page:  fit to 384 px  →  (optional) trim trailing blank  →  dither  →  pack bits
 """
@@ -34,6 +34,25 @@ def fit_width(img: Image.Image, src_dpi: int | None = None) -> Image.Image:
     if img.width < PRINT_WIDTH:
         canvas = Image.new("L", (PRINT_WIDTH, img.height), 255)
         canvas.paste(img, ((PRINT_WIDTH - img.width) // 2, 0))
+        img = canvas
+    return img
+
+
+def fit_label(img: Image.Image, head_px: int, dpi: int, src_dpi: int | None = None) -> Image.Image:
+    """Label printers: keep the page at its real size, never stretch it to the head.
+
+    A 50 mm label is a bit wider than the B21 Pro's head: the excess is cropped
+    evenly on both sides. Width is padded to whole bytes.
+    """
+    img = img.convert("L")
+    if src_dpi and src_dpi != dpi:
+        img = img.resize((round(img.width * dpi / src_dpi), max(1, round(img.height * dpi / src_dpi))), Image.LANCZOS)
+    elif not src_dpi and img.width > head_px:  # a plain picture has no physical size
+        img = img.resize((head_px, max(1, round(img.height * head_px / img.width))), Image.LANCZOS)
+    width = min(head_px, -(-img.width // 8) * 8)
+    if width != img.width:
+        canvas = Image.new("L", (width, img.height), 255)
+        canvas.paste(img, ((width - img.width) // 2, 0))
         img = canvas
     return img
 

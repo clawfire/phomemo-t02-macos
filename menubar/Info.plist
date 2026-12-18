@@ -13,11 +13,18 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.0</string>
+    <string>1.3.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
+    <!-- read by main.swift; rewritten per printer by install.sh -->
+    <key>BridgeDataDir</key>
+    <string>PhomemoT02</string>
+    <key>BridgeLabel</key>
+    <string>net.clawfire.t02bridge</string>
+    <key>BridgePrinter</key>
+    <string>@PRINTER@</string>
     <key>LSUIElement</key>
     <true/>
 </dict>

@@ -48,8 +48,9 @@ STATUS_BATTERY = 0x04
 
 @dataclass
 class JobSettings:
-    density: int = 2       # 1..4
+    density: int = 2       # 1..4 (1..5 on the B21 Pro)
     extra_feed: int = 0    # dots fed after the last page (0..255)
+    label_type: int = 1    # NIIMBOT only: 1 gaps, 2 black mark, 3 continuous, 5 transparent
 
 
 def header(settings: JobSettings) -> bytes:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate ppd/Phomemo-T02.ppd — edit the SIZES list to add your own label formats."""
+"""Generate ppd/*.ppd — edit SIZES (T02) or B21_SIZES (B21 Pro) to add your own label formats."""
 
 from pathlib import Path
 
@@ -104,7 +104,97 @@ def build() -> str:
     return "\n".join(L) + "\n"
 
 
+# ---------------------------------------------------------------- NIIMBOT B21 Pro
+B21_HEAD_MM = 576 * 25.4 / 300  # 48.8 mm: slightly less than a 50 mm label
+B21_DEFAULT = "Label50x30"
+B21_SIZES = [  # (width, height) of one label, in mm
+    (50, 30), (50, 40), (50, 50), (50, 63), (50, 70), (50, 80), (50, 100),
+    (40, 20), (40, 30), (40, 40), (40, 60),
+    (30, 15), (30, 20), (30, 30), (30, 40),
+    (25, 15), (25, 25), (20, 10), (20, 20),
+]
+
+
+def build_b21pro() -> str:
+    L: list[str] = []
+    a = L.append
+    for line in (
+        '*PPD-Adobe: "4.3"',
+        "*% NIIMBOT B21 Pro - macOS BLE bridge. Same principle as Phomemo-T02.ppd, on port 9101.",
+        '*FormatVersion: "4.3"', '*FileVersion: "1.0.0"', "*LanguageVersion: English",
+        "*LanguageEncoding: ISOLatin1", '*PCFileName: "B21PRO.PPD"', '*Manufacturer: "NIIMBOT"',
+        '*Product: "(B21 Pro)"', '*ModelName: "NIIMBOT B21 Pro"', '*ShortNickName: "NIIMBOT B21 Pro"',
+        '*NickName: "NIIMBOT B21 Pro (BLE bridge)"', '*PSVersion: "(3010.000) 0"', '*LanguageLevel: "3"',
+        "*ColorDevice: False", "*DefaultColorSpace: Gray", "*FileSystem: False", '*Throughput: "1"',
+        "*LandscapeOrientation: Plus90", "*TTRasterizer: Type42", "*cupsVersion: 2.2",
+        "*cupsModelNumber: 0", "*cupsManualCopies: True", "*cupsSNMPSupplies: False",
+        '*% "-" = pass-through: CUPS stops at raster and ships it to the backend untouched.',
+        '*cupsFilter: "application/vnd.cups-raster 0 -"', "",
+        "*OpenUI *ColorModel/Color Mode: PickOne", "*OrderDependency: 10 AnySetup *ColorModel",
+        "*DefaultColorModel: Gray",
+        '*ColorModel Gray/Grayscale: "<</cupsColorOrder 0/cupsColorSpace 18/cupsBitsPerColor 8/cupsCompression 0>>setpagedevice"',
+        "*CloseUI: *ColorModel", "",
+        "*OpenUI *Resolution/Resolution: PickOne", "*OrderDependency: 10 AnySetup *Resolution",
+        "*DefaultResolution: 300dpi",
+        '*Resolution 300dpi/300 dpi: "<</HWResolution[300 300]>>setpagedevice"',
+        "*CloseUI: *Resolution", "",
+    ):
+        a(line)
+
+    sizes = [(f"Label{w}x{h}", f"{w} x {h} mm", w, h) for w, h in B21_SIZES]
+    for kw in ("PageSize", "PageRegion"):
+        a(f"*OpenUI *{kw}/Media Size: PickOne")
+        a(f"*OrderDependency: 10 AnySetup *{kw}")
+        a(f"*Default{kw}: {B21_DEFAULT}")
+        for key, name, w, h in sizes:
+            a(f'*{kw} {key}/{name}: "<</PageSize[{pt(w)} {pt(h)}]/ImagingBBox null>>setpagedevice"')
+        a(f"*CloseUI: *{kw}")
+        a("")
+    a(f"*DefaultImageableArea: {B21_DEFAULT}")
+    for key, name, w, h in sizes:
+        side = max(0.0, (w - B21_HEAD_MM) / 2)  # what the head can't reach on wide labels
+        a(f'*ImageableArea {key}/{name}: "{pt(side)} 0 {pt(w - side)} {pt(h)}"')
+    a("")
+    a(f"*DefaultPaperDimension: {B21_DEFAULT}")
+    for key, name, w, h in sizes:
+        a(f'*PaperDimension {key}/{name}: "{pt(w)} {pt(h)}"')
+    a("")
+    a("*VariablePaperSize: True")
+    a(f'*MaxMediaWidth: "{pt(50)}"')
+    a(f'*MaxMediaHeight: "{pt(170)}"')
+    a("*HWMargins: 0 0 0 0")
+    a('*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"')
+    a(f"*ParamCustomPageSize Width: 1 points {pt(20)} {pt(50)}")
+    a(f"*ParamCustomPageSize Height: 2 points {pt(10)} {pt(170)}")
+    a("*ParamCustomPageSize WidthOffset: 3 points 0 0")
+    a("*ParamCustomPageSize HeightOffset: 4 points 0 0")
+    a("*ParamCustomPageSize Orientation: 5 int 0 0")
+    a("")
+
+    def ui(kw, label, default, choices, slot):
+        a(f"*OpenUI *{kw}/{label}: PickOne")
+        a(f"*OrderDependency: 20 AnySetup *{kw}")
+        a(f"*Default{kw}: {default}")
+        for k, lab, v in choices:
+            a(f'*{kw} {k}/{lab}: "<</cupsInteger{slot} {v}>>setpagedevice"')
+        a(f"*CloseUI: *{kw}")
+        a("")
+
+    a("*% Job options travel in the raster header (cupsInteger0-2) - see t02bridge/pipeline.py")
+    ui("Density", "Densité", "Normal",
+       [("Lightest", "Très clair", 1), ("Light", "Clair", 2), ("Normal", "Normal", 3),
+        ("Dark", "Foncé", 4), ("Darkest", "Très foncé", 5)], 0)
+    ui("Dither", "Tramage", "Auto",
+       [("Auto", "Auto (texte net, photo tramée)", 0), ("Floyd", "Photo - Floyd-Steinberg", 1),
+        ("Threshold", "Texte - seuil net", 2), ("Atkinson", "Photo - Atkinson", 3)], 1)
+    ui("LabelType", "Type d'étiquettes", "Gaps",
+       [("Gaps", "Avec espaces (courant)", 1), ("BlackMark", "Marque noire au dos", 2),
+        ("Continuous", "Continu", 3), ("Transparent", "Transparent", 5)], 2)
+    return "\n".join(L) + "\n"
+
+
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parent.parent / "ppd" / "Phomemo-T02.ppd"
-    out.write_text(build(), encoding="latin-1")
-    print(f"wrote {out}")
+    folder = Path(__file__).resolve().parent.parent / "ppd"
+    for name, text in (("Phomemo-T02.ppd", build()), ("NIIMBOT-B21-Pro.ppd", build_b21pro())):
+        (folder / name).write_text(text, encoding="latin-1")
+        print(f"wrote {folder / name}")

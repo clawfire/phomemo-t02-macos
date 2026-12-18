@@ -22,7 +22,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import __version__, ble, pipeline
+from . import __version__, ble, niimbot_ble, pipeline
 from .client import COMMAND_PREFIX, COMMANDS
 from .config import FAILED_DIR, SPOOL_DIR, STATUS_FILE, Config, ensure_dirs
 from .testpage import make_testpage
@@ -39,7 +39,7 @@ def notify(cfg: Config, message: str, subtitle: str = "") -> None:
     if not cfg.notify or not shutil.which("osascript"):
         return
     esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')  # noqa: E731
-    script = f'display notification "{esc(message)}" with title "Phomemo T02" subtitle "{esc(subtitle)}"'
+    script = f'display notification "{esc(message)}" with title "{cfg.profile.name}" subtitle "{esc(subtitle)}"'
     subprocess.Popen(["osascript", "-e", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -50,11 +50,12 @@ class Bridge:
         self.cpu = ThreadPoolExecutor(max_workers=1, thread_name_prefix="t02-render")
         # Injected in tests to replace real Bluetooth.
         self.print_bytes = transport_factory or self._print_over_ble
-        self._conn: ble.T02Connection | None = None      # warm BLE link
+        self._conn: ble.T02Connection | niimbot_ble.NiimbotConnection | None = None      # warm BLE link
         self._idle_task: asyncio.Future | None = None    # closes it after keepalive
         self.status: dict = {
             "version": __version__, "state": "idle", "detail": "",
-            "connected": False, "battery": None, "battery_at": None, "paper": None,
+            "printer": cfg.profile.name,
+            "connected": False, "battery": None, "battery_at": None, "paper": None, "roll": None,
             "queue": 0, "failed": 0, "last_job_at": None, "last_job_ok": None,
             "last_error": None, "updated": time.time(), "pid": os.getpid(),
         }
@@ -81,6 +82,9 @@ class Bridge:
             changes.update(battery=conn.battery, battery_at=time.time())
         if conn.paper is not None:
             changes["paper"] = conn.paper
+        roll = getattr(conn, "roll", None)
+        if roll is not None:
+            changes["roll"] = "{:g} × {:g} mm".format(*roll)
         if changes:
             self.set_status(**changes)
 
@@ -149,14 +153,14 @@ class Bridge:
     async def _command(self, name: str) -> None:
         if name == "testpage":
             path = SPOOL_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}-testpage.job"
-            path.write_bytes(make_testpage())
+            path.write_bytes(make_testpage(self.cfg.profile))
             await self._process(path, asyncio.get_running_loop())
         elif name == "status":
             await self.check_printer()
 
     async def check_printer(self) -> None:
         """Connect (or reuse the link), query paper + battery, publish them."""
-        self.set_status(state="checking", detail="Interrogation de la T02…")
+        self.set_status(state="checking", detail=f"Interrogation de la {self.cfg.profile.short}…")
         try:
             conn = await self._connection()
             try:
@@ -168,7 +172,7 @@ class Bridge:
             self._schedule_idle_close()
         except ble.PrinterUnreachable as exc:
             await self._drop_connection()
-            self.set_status(state="offline", detail="T02 injoignable (éteinte ?)", last_error=str(exc))
+            self.set_status(state="offline", detail=f"{self.cfg.profile.short} injoignable (éteinte ?)", last_error=str(exc))
 
     async def _process(self, path: Path, loop: asyncio.AbstractEventLoop) -> None:
         try:
@@ -190,6 +194,10 @@ class Bridge:
                 self.set_status(state="idle", detail="", last_job_at=time.time(),
                                 last_job_ok=True, last_error=None)
                 return
+            except ble.PrinterRefused as exc:
+                log.error("job %s refusé : %s", path.stem, exc)
+                self._fail(path, str(exc))
+                return
             except ble.PrinterError as exc:
                 log.warning("job %s : %s (tentative %d)", path.stem, exc, attempt)
                 if "papier" in str(exc).lower():
@@ -199,10 +207,10 @@ class Bridge:
                 notify(self.cfg, str(exc), "Impression en pause — je réessaie")
             except ble.PrinterUnreachable as exc:
                 log.warning("job %s : %s (tentative %d)", path.stem, exc, attempt)
-                self.set_status(state="waiting", detail="T02 injoignable — nouvel essai bientôt",
+                self.set_status(state="waiting", detail=f"{self.cfg.profile.short} injoignable — nouvel essai bientôt",
                                 last_error=str(exc))
                 if attempt == 2:  # first retry failed: tell the user once
-                    notify(self.cfg, "Allume la T02 : le job attend dans la file", "Imprimante injoignable")
+                    notify(self.cfg, f"Allume la {self.cfg.profile.short} : le job attend dans la file", "Imprimante injoignable")
             except Exception as exc:
                 log.warning("job %s : erreur BLE %r (tentative %d)", path.stem, exc, attempt)
                 self.set_status(state="waiting", detail="Erreur Bluetooth — nouvel essai bientôt",
@@ -244,7 +252,7 @@ class Bridge:
         notify(self.cfg, reason, f"Job {path.stem} mis de côté")
 
     # ---- Bluetooth -----------------------------------------------------
-    async def _connection(self) -> ble.T02Connection:
+    async def _connection(self) -> ble.T02Connection | niimbot_ble.NiimbotConnection:
         """Reuse the warm link if it is still up, otherwise scan + connect."""
         if self._idle_task is not None:
             self._idle_task.cancel()
@@ -253,11 +261,16 @@ class Bridge:
             log.debug("connexion BLE réutilisée")
             return self._conn
         await self._drop_connection()
-        dev = await ble.find_printer(self.cfg.printer_name, self.cfg.address)
+        if self.cfg.profile.family == "niimbot":
+            dev = await ble.find_printer(self.cfg.printer_name, self.cfg.address, profile=self.cfg.profile)
+            conn = niimbot_ble.NiimbotConnection(dev, self.cfg.chunk_size, self.cfg.delay_ms, self.cfg.profile.dpi)
+        else:
+            dev = await ble.find_printer(self.cfg.printer_name, self.cfg.address)
+            conn = ble.T02Connection(dev, self.cfg.chunk_size, self.cfg.delay_ms)
+        self._conn = await conn.open()
         if dev.address != self.cfg.address:  # remember it: next connect is instant
             self.cfg.address = dev.address
             self.cfg.save()
-        self._conn = await ble.T02Connection(dev, self.cfg.chunk_size, self.cfg.delay_ms).open()
         log.info("connecté à %s", self.cfg.printer_name)
         self.set_status()
         return self._conn
@@ -289,6 +302,9 @@ class Bridge:
             await conn.preflight()
             await conn.send(job.payload, settle_seconds=job.seconds)
             self._absorb_printer_state(conn)
+            for notice in getattr(conn, "notices", []):
+                log.warning("%s", notice)
+                notify(self.cfg, notice, "Imprimé, mais…")
             if conn.battery is not None:
                 log.info("batterie : %s", conn.battery)
         except Exception:

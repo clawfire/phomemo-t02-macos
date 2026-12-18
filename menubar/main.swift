@@ -1,4 +1,4 @@
-// Phomemo T02 — menu-bar status item.
+// Thermal printer — menu-bar status item (one app per printer).
 //
 // Plain AppKit (NSStatusItem), no third-party dependency. It never touches
 // Bluetooth: it reads status.json published by the bridge, and sends tiny
@@ -11,14 +11,23 @@ import Network
 
 // MARK: - Paths & constants
 
+/// Per-printer values come from Info.plist (see install.sh), T02 by default.
+func bundled(_ key: String, _ fallback: String) -> String {
+    Bundle.main.object(forInfoDictionaryKey: key) as? String ?? fallback
+}
+
+let printerName = bundled("CFBundleName", "Phomemo T02")
+let printerKey = bundled("BridgePrinter", "t02")
+let dataDir = bundled("BridgeDataDir", "PhomemoT02")
+let defaultPort: UInt16 = printerKey == "b21pro" ? 9101 : 9100
 let home = FileManager.default.homeDirectoryForCurrentUser
-let appDir = home.appendingPathComponent("Library/Application Support/PhomemoT02")
+let appDir = home.appendingPathComponent("Library/Application Support/\(dataDir)")
 let statusURL = appDir.appendingPathComponent("status.json")
 let configURL = appDir.appendingPathComponent("config.json")
 let failedDir = appDir.appendingPathComponent("failed")
 let pythonURL = appDir.appendingPathComponent("venv/bin/python3")
-let logURL = home.appendingPathComponent("Library/Logs/PhomemoT02/bridge.log")
-let bridgeLabel = "net.clawfire.t02bridge"
+let logURL = home.appendingPathComponent("Library/Logs/\(dataDir)/bridge.log")
+let bridgeLabel = bundled("BridgeLabel", "net.clawfire.t02bridge")
 let staleAfter: TimeInterval = 90  // the bridge heartbeats every 30 s
 
 // MARK: - Bridge status (mirror of status.json)
@@ -30,6 +39,7 @@ struct BridgeStatus {
     var battery: Int?
     var batteryAt: Date?
     var paper: String?
+    var roll: String?
     var queue = 0
     var failed = 0
     var lastJobAt: Date?
@@ -54,6 +64,7 @@ struct BridgeStatus {
         s.battery = (o["battery"] as? NSNumber)?.intValue
         s.batteryAt = date("battery_at")
         s.paper = o["paper"] as? String
+        s.roll = o["roll"] as? String
         s.queue = (o["queue"] as? NSNumber)?.intValue ?? 0
         s.failed = (o["failed"] as? NSNumber)?.intValue ?? 0
         s.lastJobAt = date("last_job_at")
@@ -69,7 +80,7 @@ func configuredPort() -> UInt16 {
     guard let data = try? Data(contentsOf: configURL),
           let obj = try? JSONSerialization.jsonObject(with: data),
           let o = obj as? [String: Any],
-          let port = (o["port"] as? NSNumber)?.uint16Value else { return 9100 }
+          let port = (o["port"] as? NSNumber)?.uint16Value else { return defaultPort }
     return port
 }
 
@@ -143,18 +154,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refreshIcon() {
         let s = BridgeStatus.load()
         var symbol = "printer"
-        var tip = "Phomemo T02"
+        var tip = printerName
         if let s = s, s.isAlive {
             switch s.state {
             case "printing", "checking", "connecting":
-                symbol = "printer.fill"; tip = "Phomemo T02 — impression…"
+                symbol = "printer.fill"; tip = "\(printerName) — impression…"
             case "paper_out", "waiting":  // a job is stuck — "offline" alone is just a sleeping T02
-                symbol = "exclamationmark.triangle"; tip = "Phomemo T02 — \(s.detail)"
+                symbol = "exclamationmark.triangle"; tip = "\(printerName) — \(s.detail)"
             default:
-                if s.failed > 0 { symbol = "exclamationmark.triangle"; tip = "Phomemo T02 — \(s.failed) job(s) raté(s)" }
+                if s.failed > 0 { symbol = "exclamationmark.triangle"; tip = "\(printerName) — \(s.failed) job(s) raté(s)" }
             }
         } else {
-            symbol = "exclamationmark.triangle"; tip = "Phomemo T02 — le pont ne répond pas"
+            symbol = "exclamationmark.triangle"; tip = "\(printerName) — le pont ne répond pas"
         }
         guard let button = item.button else { return }
         if let img = NSImage(systemSymbolName: symbol, accessibilityDescription: tip) {
@@ -163,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.title = ""
         } else {
             button.image = nil
-            button.title = "T02"
+            button.title = printerName
         }
         button.toolTip = tip
     }
@@ -183,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
-        info("Phomemo T02 — \(stateLabel(st))")
+        info("\(printerName) — \(stateLabel(st))")
         if !st.detail.isEmpty, st.state != "idle" { info("   \(st.detail)") }
         if let b = st.battery {
             let when = st.batteryAt.map { " · " + relative.localizedString(for: $0, relativeTo: Date()) } ?? ""
@@ -192,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             info("Batterie : inconnue (« Vérifier l'imprimante »)")
         }
         if let paper = st.paper { info(paper == "ok" ? "Papier : OK" : "Papier : ⚠︎ vide") }
+        if let roll = st.roll { info("Rouleau : \(roll)") }
         info("File : \(st.queue) en attente · \(st.failed) raté(s)")
         if let at = st.lastJobAt {
             let mark = st.lastJobOK == false ? "✗" : "✓"
@@ -250,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func retryFailed() {
         run(pythonURL.path, ["-m", "t02bridge", "retry"],
-            env: ["PYTHONPATH": appDir.appendingPathComponent("app").path])
+            env: ["T02_PRINTER": printerKey, "PYTHONPATH": appDir.appendingPathComponent("app").path])
     }
 
     @objc private func openFailed() {
