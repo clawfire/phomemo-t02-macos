@@ -1,8 +1,15 @@
-# Phomemo T02 → macOS printer
+# Phomemo T02 and NIIMBOT B21 Pro → macOS printers
 
 **English** · [Français](README.fr.md)
 
-Your Phomemo T02 shows up in **System Settings › Printers** and in **⌘P** like any other printer. No vendor app, no phone. Conversion and Bluetooth delivery happen **in the background**: the macOS print queue empties instantly, and the bridge takes it from there (retrying while the T02 is asleep).
+Your thermal printer shows up in **System Settings › Printers** and in **⌘P** like any other printer. No vendor app, no phone. Conversion and Bluetooth delivery happen **in the background**: the macOS print queue empties instantly, and the bridge takes it from there (retrying while the printer is asleep).
+
+| Printer | Status | Install |
+|---|---|---|
+| **Phomemo T02** | Used daily on real hardware | `./install.sh` |
+| **NIIMBOT B21 Pro** | **Beta**: tested in simulation, not yet on a real printer | `./install.sh --printer b21pro` |
+
+Another printer in mind? [Suggest it](https://github.com/clawfire/phomemo-t02-macos/issues/new?template=new-printer.yml).
 
 ```
 App (⌘P) ─► macOS renders the page ─► CUPS ─► socket://127.0.0.1:9100
@@ -25,7 +32,25 @@ During the install, macOS asks for Bluetooth access for **"Phomemo T02 Bridge"**
 
 Re-running `install.sh` updates or repairs everything (it's idempotent). The launcher is only rebuilt when it changes, so the Bluetooth permission survives updates. `./uninstall.sh [--purge]` removes it all.
 
-## Usage
+## NIIMBOT B21 Pro (beta)
+
+```bash
+./install.sh --printer b21pro    # switch the printer on, and close the NIIMBOT app on your phone
+```
+
+Then **⌘P → NIIMBOT B21 Pro**, from any app. It can live next to a T02: each printer has its own queue, settings and menu-bar icon.
+
+- **Pick the paper size that matches your roll.** 19 sizes from `20 × 10` to `50 × 100 mm`, or a custom one (20–50 mm wide, up to 170 mm long). One page = one label; nothing is trimmed or stretched.
+- **Wrong size?** Recent firmware tells the bridge which roll is loaded. If it doesn't match the document, you get a notification (the label is printed anyway).
+- **50 mm labels**: the head is 48.8 mm wide, so about 0.6 mm on each side can't be printed.
+- **Genuine NIIMBOT rolls are required.** The printer reads a chip in the roll and refuses others, or prints them very faintly. That check lives in the printer, not here.
+- **One Bluetooth link at a time.** Close the NIIMBOT app before printing from the Mac. The bridge lets go of the printer after 15 s.
+- Options: density (5 levels), dithering, label type (gaps, black mark, continuous, transparent).
+- Not supported: red/black printing, 16-level greyscale, USB.
+
+Commands are the same as below, with `T02_PRINTER=b21pro` and the `NiimbotB21Pro` folder. The port is `9101`, the agent `net.clawfire.b21probridge`. To remove it: `./uninstall.sh --printer b21pro`.
+
+## Usage (T02)
 
 - **⌘P → Phomemo T02**. The default paper size is **"Ticket 48 mm"**: blank space at the top and bottom is trimmed automatically, so the strip is exactly as long as the content.
 - Fixed `48 × 30…200 mm` sizes for labels, or a custom size (width ≤ 48 mm).
@@ -100,15 +125,19 @@ CUPS already warns that *printer drivers are deprecated*. If `lpadmin -P` stops 
 ## Development
 
 ```bash
-python3 -m pytest -q tests/       # 26 tests, no printer or Bluetooth needed
-python3 tools/gen_ppd.py          # regenerate the PPD (add your sizes to SIZES)
+python3 -m pytest -q tests/       # 40 tests, no printer or Bluetooth needed
+python3 tools/gen_ppd.py          # regenerate the PPDs (add your sizes to SIZES or B21_SIZES)
 python3 -m t02bridge dry-run job.ras -o out.bin   # raw printer bytes, no BLE
 ```
 
 Tested: raster parsing v1/v2/v3 (big & little endian), protocol bytes, retry/spool, and a real CUPS chain (`lp` of a PDF → PPD → socket → bridge). In the field: a T02 on macOS 27.0.1 (Apple Silicon), printing Spoolman labels from Chrome.
 
+For the B21 Pro: job bytes identical to those of [niimbluelib](https://github.com/MultiMote/niimbluelib), a simulated printer (paper out, lid open, untagged roll, resume after an error), and PDFs sent through a real CUPS queue. Still to do: a real B21 Pro on a real Mac.
+
+**Adding a printer**: a `Profile` in `t02bridge/printers.py`, a PPD in `tools/gen_ppd.py`, a `case` in `printer.env.sh`, and a protocol module if it speaks neither Phomemo nor NIIMBOT.
+
 ## Credits & licence
 
-The T02 protocol comes from the reverse-engineering work of [TiMini-Print](https://github.com/Dejniel/TiMini-Print) (Dejniel), [phomymo](https://github.com/transcriptionstream/phomymo) (transcriptionstream) and [phomemo-tools](https://github.com/vivier/phomemo-tools) (Laurent Vivier). No code was copied, but none of this would exist without them.
+The T02 protocol comes from the reverse-engineering work of [TiMini-Print](https://github.com/Dejniel/TiMini-Print) (Dejniel), [phomymo](https://github.com/transcriptionstream/phomymo) (transcriptionstream) and [phomemo-tools](https://github.com/vivier/phomemo-tools) (Laurent Vivier). The NIIMBOT protocol comes from [niimbluelib](https://github.com/MultiMote/niimbluelib) and the [NIIMBOT community wiki](https://printers.niim.blue) (MultiMote). No code was copied, but none of this would exist without them.
 
-Not affiliated with Phomemo. Code under the [MIT](LICENSE) licence.
+Not affiliated with Phomemo or NIIMBOT. Code under the [MIT](LICENSE) licence.

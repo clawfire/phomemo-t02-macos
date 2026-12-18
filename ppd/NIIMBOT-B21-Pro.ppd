@@ -1,0 +1,169 @@
+*PPD-Adobe: "4.3"
+*% NIIMBOT B21 Pro - macOS BLE bridge. Same principle as Phomemo-T02.ppd, on port 9101.
+*FormatVersion: "4.3"
+*FileVersion: "1.0.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "B21PRO.PPD"
+*Manufacturer: "NIIMBOT"
+*Product: "(B21 Pro)"
+*ModelName: "NIIMBOT B21 Pro"
+*ShortNickName: "NIIMBOT B21 Pro"
+*NickName: "NIIMBOT B21 Pro (BLE bridge)"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*cupsVersion: 2.2
+*cupsModelNumber: 0
+*cupsManualCopies: True
+*cupsSNMPSupplies: False
+*% "-" = pass-through: CUPS stops at raster and ships it to the backend untouched.
+*cupsFilter: "application/vnd.cups-raster 0 -"
+
+*OpenUI *ColorModel/Color Mode: PickOne
+*OrderDependency: 10 AnySetup *ColorModel
+*DefaultColorModel: Gray
+*ColorModel Gray/Grayscale: "<</cupsColorOrder 0/cupsColorSpace 18/cupsBitsPerColor 8/cupsCompression 0>>setpagedevice"
+*CloseUI: *ColorModel
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 10 AnySetup *Resolution
+*DefaultResolution: 300dpi
+*Resolution 300dpi/300 dpi: "<</HWResolution[300 300]>>setpagedevice"
+*CloseUI: *Resolution
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: Label50x30
+*PageSize Label50x30/50 x 30 mm: "<</PageSize[141.73 85.04]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x40/50 x 40 mm: "<</PageSize[141.73 113.39]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x50/50 x 50 mm: "<</PageSize[141.73 141.73]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x63/50 x 63 mm: "<</PageSize[141.73 178.58]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x70/50 x 70 mm: "<</PageSize[141.73 198.43]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x80/50 x 80 mm: "<</PageSize[141.73 226.77]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x100/50 x 100 mm: "<</PageSize[141.73 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize Label40x20/40 x 20 mm: "<</PageSize[113.39 56.69]/ImagingBBox null>>setpagedevice"
+*PageSize Label40x30/40 x 30 mm: "<</PageSize[113.39 85.04]/ImagingBBox null>>setpagedevice"
+*PageSize Label40x40/40 x 40 mm: "<</PageSize[113.39 113.39]/ImagingBBox null>>setpagedevice"
+*PageSize Label40x60/40 x 60 mm: "<</PageSize[113.39 170.08]/ImagingBBox null>>setpagedevice"
+*PageSize Label30x15/30 x 15 mm: "<</PageSize[85.04 42.52]/ImagingBBox null>>setpagedevice"
+*PageSize Label30x20/30 x 20 mm: "<</PageSize[85.04 56.69]/ImagingBBox null>>setpagedevice"
+*PageSize Label30x30/30 x 30 mm: "<</PageSize[85.04 85.04]/ImagingBBox null>>setpagedevice"
+*PageSize Label30x40/30 x 40 mm: "<</PageSize[85.04 113.39]/ImagingBBox null>>setpagedevice"
+*PageSize Label25x15/25 x 15 mm: "<</PageSize[70.87 42.52]/ImagingBBox null>>setpagedevice"
+*PageSize Label25x25/25 x 25 mm: "<</PageSize[70.87 70.87]/ImagingBBox null>>setpagedevice"
+*PageSize Label20x10/20 x 10 mm: "<</PageSize[56.69 28.35]/ImagingBBox null>>setpagedevice"
+*PageSize Label20x20/20 x 20 mm: "<</PageSize[56.69 56.69]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: Label50x30
+*PageRegion Label50x30/50 x 30 mm: "<</PageSize[141.73 85.04]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x40/50 x 40 mm: "<</PageSize[141.73 113.39]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x50/50 x 50 mm: "<</PageSize[141.73 141.73]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x63/50 x 63 mm: "<</PageSize[141.73 178.58]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x70/50 x 70 mm: "<</PageSize[141.73 198.43]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x80/50 x 80 mm: "<</PageSize[141.73 226.77]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x100/50 x 100 mm: "<</PageSize[141.73 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion Label40x20/40 x 20 mm: "<</PageSize[113.39 56.69]/ImagingBBox null>>setpagedevice"
+*PageRegion Label40x30/40 x 30 mm: "<</PageSize[113.39 85.04]/ImagingBBox null>>setpagedevice"
+*PageRegion Label40x40/40 x 40 mm: "<</PageSize[113.39 113.39]/ImagingBBox null>>setpagedevice"
+*PageRegion Label40x60/40 x 60 mm: "<</PageSize[113.39 170.08]/ImagingBBox null>>setpagedevice"
+*PageRegion Label30x15/30 x 15 mm: "<</PageSize[85.04 42.52]/ImagingBBox null>>setpagedevice"
+*PageRegion Label30x20/30 x 20 mm: "<</PageSize[85.04 56.69]/ImagingBBox null>>setpagedevice"
+*PageRegion Label30x30/30 x 30 mm: "<</PageSize[85.04 85.04]/ImagingBBox null>>setpagedevice"
+*PageRegion Label30x40/30 x 40 mm: "<</PageSize[85.04 113.39]/ImagingBBox null>>setpagedevice"
+*PageRegion Label25x15/25 x 15 mm: "<</PageSize[70.87 42.52]/ImagingBBox null>>setpagedevice"
+*PageRegion Label25x25/25 x 25 mm: "<</PageSize[70.87 70.87]/ImagingBBox null>>setpagedevice"
+*PageRegion Label20x10/20 x 10 mm: "<</PageSize[56.69 28.35]/ImagingBBox null>>setpagedevice"
+*PageRegion Label20x20/20 x 20 mm: "<</PageSize[56.69 56.69]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: Label50x30
+*ImageableArea Label50x30/50 x 30 mm: "1.75 0 139.99 85.04"
+*ImageableArea Label50x40/50 x 40 mm: "1.75 0 139.99 113.39"
+*ImageableArea Label50x50/50 x 50 mm: "1.75 0 139.99 141.73"
+*ImageableArea Label50x63/50 x 63 mm: "1.75 0 139.99 178.58"
+*ImageableArea Label50x70/50 x 70 mm: "1.75 0 139.99 198.43"
+*ImageableArea Label50x80/50 x 80 mm: "1.75 0 139.99 226.77"
+*ImageableArea Label50x100/50 x 100 mm: "1.75 0 139.99 283.46"
+*ImageableArea Label40x20/40 x 20 mm: "0.00 0 113.39 56.69"
+*ImageableArea Label40x30/40 x 30 mm: "0.00 0 113.39 85.04"
+*ImageableArea Label40x40/40 x 40 mm: "0.00 0 113.39 113.39"
+*ImageableArea Label40x60/40 x 60 mm: "0.00 0 113.39 170.08"
+*ImageableArea Label30x15/30 x 15 mm: "0.00 0 85.04 42.52"
+*ImageableArea Label30x20/30 x 20 mm: "0.00 0 85.04 56.69"
+*ImageableArea Label30x30/30 x 30 mm: "0.00 0 85.04 85.04"
+*ImageableArea Label30x40/30 x 40 mm: "0.00 0 85.04 113.39"
+*ImageableArea Label25x15/25 x 15 mm: "0.00 0 70.87 42.52"
+*ImageableArea Label25x25/25 x 25 mm: "0.00 0 70.87 70.87"
+*ImageableArea Label20x10/20 x 10 mm: "0.00 0 56.69 28.35"
+*ImageableArea Label20x20/20 x 20 mm: "0.00 0 56.69 56.69"
+
+*DefaultPaperDimension: Label50x30
+*PaperDimension Label50x30/50 x 30 mm: "141.73 85.04"
+*PaperDimension Label50x40/50 x 40 mm: "141.73 113.39"
+*PaperDimension Label50x50/50 x 50 mm: "141.73 141.73"
+*PaperDimension Label50x63/50 x 63 mm: "141.73 178.58"
+*PaperDimension Label50x70/50 x 70 mm: "141.73 198.43"
+*PaperDimension Label50x80/50 x 80 mm: "141.73 226.77"
+*PaperDimension Label50x100/50 x 100 mm: "141.73 283.46"
+*PaperDimension Label40x20/40 x 20 mm: "113.39 56.69"
+*PaperDimension Label40x30/40 x 30 mm: "113.39 85.04"
+*PaperDimension Label40x40/40 x 40 mm: "113.39 113.39"
+*PaperDimension Label40x60/40 x 60 mm: "113.39 170.08"
+*PaperDimension Label30x15/30 x 15 mm: "85.04 42.52"
+*PaperDimension Label30x20/30 x 20 mm: "85.04 56.69"
+*PaperDimension Label30x30/30 x 30 mm: "85.04 85.04"
+*PaperDimension Label30x40/30 x 40 mm: "85.04 113.39"
+*PaperDimension Label25x15/25 x 15 mm: "70.87 42.52"
+*PaperDimension Label25x25/25 x 25 mm: "70.87 70.87"
+*PaperDimension Label20x10/20 x 10 mm: "56.69 28.35"
+*PaperDimension Label20x20/20 x 20 mm: "56.69 56.69"
+
+*VariablePaperSize: True
+*MaxMediaWidth: "141.73"
+*MaxMediaHeight: "481.89"
+*HWMargins: 0 0 0 0
+*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
+*ParamCustomPageSize Width: 1 points 56.69 141.73
+*ParamCustomPageSize Height: 2 points 28.35 481.89
+*ParamCustomPageSize WidthOffset: 3 points 0 0
+*ParamCustomPageSize HeightOffset: 4 points 0 0
+*ParamCustomPageSize Orientation: 5 int 0 0
+
+*% Job options travel in the raster header (cupsInteger0-2) - see t02bridge/pipeline.py
+*OpenUI *Density/Densité: PickOne
+*OrderDependency: 20 AnySetup *Density
+*DefaultDensity: Normal
+*Density Lightest/Très clair: "<</cupsInteger0 1>>setpagedevice"
+*Density Light/Clair: "<</cupsInteger0 2>>setpagedevice"
+*Density Normal/Normal: "<</cupsInteger0 3>>setpagedevice"
+*Density Dark/Foncé: "<</cupsInteger0 4>>setpagedevice"
+*Density Darkest/Très foncé: "<</cupsInteger0 5>>setpagedevice"
+*CloseUI: *Density
+
+*OpenUI *Dither/Tramage: PickOne
+*OrderDependency: 20 AnySetup *Dither
+*DefaultDither: Auto
+*Dither Auto/Auto (texte net, photo tramée): "<</cupsInteger1 0>>setpagedevice"
+*Dither Floyd/Photo - Floyd-Steinberg: "<</cupsInteger1 1>>setpagedevice"
+*Dither Threshold/Texte - seuil net: "<</cupsInteger1 2>>setpagedevice"
+*Dither Atkinson/Photo - Atkinson: "<</cupsInteger1 3>>setpagedevice"
+*CloseUI: *Dither
+
+*OpenUI *LabelType/Type d'étiquettes: PickOne
+*OrderDependency: 20 AnySetup *LabelType
+*DefaultLabelType: Gaps
+*LabelType Gaps/Avec espaces (courant): "<</cupsInteger2 1>>setpagedevice"
+*LabelType BlackMark/Marque noire au dos: "<</cupsInteger2 2>>setpagedevice"
+*LabelType Continuous/Continu: "<</cupsInteger2 3>>setpagedevice"
+*LabelType Transparent/Transparent: "<</cupsInteger2 5>>setpagedevice"
+*CloseUI: *LabelType
+

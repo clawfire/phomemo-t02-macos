@@ -1,0 +1,76 @@
+name: 🖨 New printer / Nouvelle imprimante
+description: Suggest support for another thermal printer / Proposer la prise en charge d'une autre imprimante thermique
+title: "[Printer] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The more we know about the printer, the better the odds. Only the first three fields are required. English or French, as you prefer.
+
+        Merci ! Plus on en sait sur l'imprimante, mieux c'est. Seuls les trois premiers champs sont obligatoires. En français ou en anglais, comme tu veux.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and exact model / Marque et modèle exact
+      placeholder: "NIIMBOT D110, Phomemo M02 Pro…"
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Product page / Page du produit
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: testing
+    attributes:
+      label: Can you test on the real printer? / Peux-tu tester sur la vraie imprimante ?
+      description: Support can't be validated without someone who owns one. / Impossible de valider sans quelqu'un qui en possède une.
+      options:
+        - Yes, I own one and can run test builds / Oui, j'en ai une et je peux tester
+        - I own one but can't test / J'en ai une mais je ne peux pas tester
+        - No, not yet / Non, pas encore
+    validations:
+      required: true
+  - type: input
+    id: bluetooth
+    attributes:
+      label: Bluetooth name / Nom Bluetooth
+      description: As seen in a BLE scanner such as LightBlue or nRF Connect. Remove the serial number if there is one. / Vu dans un scanner BLE (LightBlue, nRF Connect). Retire le numéro de série s'il y en a un.
+      placeholder: "D110-XXXX"
+  - type: textarea
+    id: gatt
+    attributes:
+      label: BLE services and characteristics / Services et caractéristiques BLE
+      description: UUIDs and properties (write, notify…), copied from the same scanner. / UUID et propriétés, copiés depuis le même scanner.
+      render: text
+  - type: input
+    id: resolution
+    attributes:
+      label: Resolution and print width / Résolution et largeur d'impression
+      placeholder: "203 dpi, 48 mm (384 dots)"
+  - type: checkboxes
+    id: paper
+    attributes:
+      label: Paper / Papier
+      options:
+        - label: Continuous roll / Rouleau continu
+        - label: Die-cut labels with gaps / Étiquettes prédécoupées
+        - label: Black marks on the back / Marques noires au dos
+        - label: Rolls carry an RFID/NFC chip / Rouleaux à puce RFID/NFC
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Known protocol work / Travaux existants sur le protocole
+      description: Open-source projects, documentation or Bluetooth captures. / Projets open source, documentation ou captures Bluetooth.
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac / Version de macOS et Mac
+      placeholder: "macOS 27.0, MacBook Air M1"
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else? / Autre chose ?

@@ -7,6 +7,8 @@
   print FILE…      print images or a CUPS raster file directly (no CUPS)
   testpage         print a calibration page
   dry-run FILE -o OUT.bin   build printer bytes without Bluetooth (debug)
+
+Set T02_PRINTER=b21pro to talk to a NIIMBOT B21 Pro instead of the T02.
 """
 
 from __future__ import annotations
@@ -61,9 +63,9 @@ def _overrides(args) -> dict:
 
 
 async def _cmd_scan(cfg: Config, save: bool) -> int:
-    found = await ble.scan()
+    found = await ble.scan(profile=cfg.profile)
     if not found:
-        print("Aucune T02 trouvée. Allume-la (bouton 2 s) et réessaie.")
+        print(f"Aucune {cfg.profile.short} trouvée. Allume-la (bouton 2 s) et réessaie.")
         return 1
     for d in found:
         print(f"{d.name:<12} {d.address}")
@@ -100,6 +102,8 @@ def _cmd_status(cfg: Config, ping: bool) -> int:
     if st.get("battery") is not None:
         mins = (time.time() - st["battery_at"]) / 60
         print(f"Batterie  : {st['battery']} (il y a {mins:.0f} min)")
+    if st.get("roll"):
+        print(f"Rouleau   : {st['roll']}")
     if st.get("paper"):
         print(f"Papier    : {'OK' if st['paper'] == 'ok' else 'VIDE'}")
     print(f"File      : {st.get('queue', 0)} en attente · {st.get('failed', 0)} raté(s)")
@@ -132,7 +136,7 @@ def _cmd_retry(cfg: Config, list_only: bool) -> int:
             send(cfg, j.read_bytes())
         except OSError as exc:
             print(f"✗ le pont ne répond pas sur {cfg.host}:{cfg.port} ({exc}).")
-            print("  Relance-le : launchctl kickstart -k gui/$(id -u)/net.clawfire.t02bridge")
+            print(f"  Relance-le : launchctl kickstart -k gui/$(id -u)/net.clawfire.{cfg.profile.key}bridge")
             break
         j.unlink()
         sent += 1
@@ -147,8 +151,10 @@ async def _print_blobs(cfg: Config, blobs: list[bytes], override: dict) -> int:
     try:
         for blob in blobs:  # one BLE connection for all files
             job = pipeline.prepare(blob, cfg, override)
-            print(f"{job.pages} page(s), {len(job.payload)} octets → T02…")
+            print(f"{job.pages} page(s), {len(job.payload)} octets → {cfg.profile.short}…")
             await bridge._print_over_ble(job)
+            for notice in getattr(bridge._conn, "notices", []):
+                print(f"⚠︎ {notice}")
     finally:
         if bridge._idle_task is not None:
             bridge._idle_task.cancel()
@@ -158,21 +164,22 @@ async def _print_blobs(cfg: Config, blobs: list[bytes], override: dict) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="t02bridge", description="Phomemo T02 ↔ macOS bridge")
+    cfg = Config.load()
+    p = argparse.ArgumentParser(prog="t02bridge", description=f"{cfg.profile.name} ↔ macOS bridge")
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve")
     s = sub.add_parser("scan")
     s.add_argument("--save", action="store_true")
-    st = sub.add_parser("status", help="état du pont et de la T02")
-    st.add_argument("--ping", action="store_true", help="interroge la T02 avant d'afficher")
+    st = sub.add_parser("status", help="état du pont et de l'imprimante")
+    st.add_argument("--ping", action="store_true", help="interroge l'imprimante avant d'afficher")
     r = sub.add_parser("retry", help="renvoie les jobs ratés (failed/) au pont")
     r.add_argument("--list", action="store_true", help="liste sans renvoyer")
     for name in ("print", "dry-run", "testpage"):
         sp = sub.add_parser(name)
         if name != "testpage":
             sp.add_argument("files", nargs="+")
-        sp.add_argument("--density", type=int, choices=[1, 2, 3, 4])
+        sp.add_argument("--density", type=int, choices=range(1, cfg.profile.max_density + 1))
         sp.add_argument("--dither", choices=["auto", "floyd", "atkinson", "threshold"])
         sp.add_argument("--no-trim", action="store_true")
         sp.add_argument("--feed", type=int)
@@ -180,7 +187,6 @@ def main(argv: list[str] | None = None) -> int:
             sp.add_argument("-o", "--output", required=True)
     args = p.parse_args(argv)
     _setup_logging(args.verbose, to_file=args.cmd in (None, "serve"))
-    cfg = Config.load()
     ensure_dirs()
 
     if args.cmd in (None, "serve"):
@@ -198,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "retry":
         return _cmd_retry(cfg, args.list)
     if args.cmd == "testpage":
-        return asyncio.run(_print_blobs(cfg, [make_testpage()], _overrides(args)))
+        return asyncio.run(_print_blobs(cfg, [make_testpage(cfg.profile)], _overrides(args)))
     blobs = [open(f, "rb").read() for f in args.files]
     if args.cmd == "print":
         return asyncio.run(_print_blobs(cfg, blobs, _overrides(args)))
@@ -206,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         with open(args.output, "wb") as out:
             for blob in blobs:
                 job = pipeline.prepare(blob, cfg, _overrides(args))
-                out.write(job.payload)
+                out.write(bytes(job.payload))
                 print(f"{job.pages} page(s), {len(job.payload)} octets, ~{job.seconds:.1f}s", file=sys.stderr)
         return 0
     return 2
