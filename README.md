@@ -1,15 +1,15 @@
-# Phomemo T02 and NIIMBOT B21 Pro → macOS printers
+# Bluetooth thermal printers on macOS
 
 **English** · [Français](README.fr.md)
 
-Your thermal printer shows up in **System Settings › Printers** and in **⌘P** like any other printer. No vendor app, no phone. Conversion and Bluetooth delivery happen **in the background**: the macOS print queue empties instantly, and the bridge takes it from there (retrying while the printer is asleep).
+Print to your pocket thermal or label printer from any Mac app. It shows up in **System Settings › Printers** and in **⌘P** like any other printer. No vendor app, no phone. Conversion and Bluetooth delivery happen **in the background**: the macOS print queue empties instantly, and the bridge takes it from there (retrying while the printer is asleep).
 
 | Printer | Status | Install |
 |---|---|---|
 | **Phomemo T02** | Used daily on real hardware | `./install.sh` |
 | **NIIMBOT B21 Pro** | **Beta**: tested in simulation, not yet on a real printer | `./install.sh --printer b21pro` |
 
-Another printer in mind? [Suggest it](https://github.com/clawfire/phomemo-t02-macos/issues/new?template=new-printer.yml).
+**Yours isn't listed?** The bridge is built to take more models. [Request a printer](https://github.com/clawfire/phomemo-t02-macos/issues/new?template=new-printer.yml), ideally one you own and can test.
 
 ```
 App (⌘P) ─► macOS renders the page ─► CUPS ─► socket://127.0.0.1:9100

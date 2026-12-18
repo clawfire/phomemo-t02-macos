@@ -1,15 +1,15 @@
-# Phomemo T02 et NIIMBOT B21 Pro → imprimantes macOS
+# Imprimantes thermiques Bluetooth sur macOS
 
 [English](README.md) · **Français**
 
-Ton imprimante thermique apparaît dans **Réglages › Imprimantes** et dans **⌘P** comme n'importe quelle imprimante. La conversion et l'envoi Bluetooth se font **en tâche de fond** : la file macOS se vide instantanément, le pont s'occupe du reste (et réessaie si l'imprimante dort).
+Imprime sur ta mini-imprimante thermique ou ton étiqueteuse depuis n'importe quelle app Mac. Elle apparaît dans **Réglages › Imprimantes** et dans **⌘P** comme n'importe quelle imprimante. La conversion et l'envoi Bluetooth se font **en tâche de fond** : la file macOS se vide instantanément, le pont s'occupe du reste (et réessaie si l'imprimante dort).
 
 | Imprimante | État | Installation |
 |---|---|---|
 | **Phomemo T02** | Utilisée au quotidien, en vrai | `./install.sh` |
 | **NIIMBOT B21 Pro** | **Bêta** : testée en simulation, pas encore sur une vraie imprimante | `./install.sh --printer b21pro` |
 
-Une autre imprimante en tête ? [Propose-la](https://github.com/clawfire/phomemo-t02-macos/issues/new?template=new-printer.yml).
+**La tienne n'y est pas ?** Le pont est prévu pour accueillir d'autres modèles. [Demande une imprimante](https://github.com/clawfire/phomemo-t02-macos/issues/new?template=new-printer.yml), de préférence une que tu possèdes et peux tester.
 
 ```
 App (⌘P) ─► macOS rend la page ─► CUPS ─► socket://127.0.0.1:9100
